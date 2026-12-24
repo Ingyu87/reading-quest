@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { generateArticle } from '../services/ai';
+import { generateArticle, generateImage } from '../services/ai';
 import { saveArticle } from '../services/articles';
 import { useApp } from '../state/AppContext';
 
@@ -10,7 +10,8 @@ export default function GenerateArticle() {
 	const [kind, setKind] = React.useState<'설명' | '의견'>('설명');
 	const [difficulty, setDifficulty] = React.useState<'상' | '중' | '하'>('중');
 	const [topic, setTopic] = React.useState('');
-	const [preview, setPreview] = React.useState<{ title: string; body: string; imageUrl: string } | null>(null);
+	const [preview, setPreview] = React.useState<{ title: string; body: string; imageUrl: string; imagePrompt: string } | null>(null);
+	const [drawing, setDrawing] = React.useState(false);
 	const [loading, setLoading] = React.useState(false);
 
 	async function onGenerate() {
@@ -19,14 +20,14 @@ export default function GenerateArticle() {
 			nav('/');
 			return;
 		}
+		if(!confirm('주제와 글의 종류, 난이도를 OpenAI에 보낼까요? 이름과 연락처는 적지 마세요.'))return;
 		setLoading(true);
 		try {
 			const g = await generateArticle({ kind, difficulty, topic });
-			setPreview({ title: g.title, body: g.body, imageUrl: `https://placehold.co/800x480?text=${encodeURIComponent(g.title)}` });
+			setPreview({ title: g.title, body: g.body, imageUrl: '/book.svg', imagePrompt:g.imagePrompt });
 		} catch (e: any) {
-			const errorMsg = e?.message || '알 수 없는 오류';
 			console.error('Generate error:', e);
-			alert(`글 생성에 실패했습니다:\n${errorMsg}\n\nVercel Runtime Logs를 확인해주세요.`);
+			alert('글을 만들 수 없어요. 처음 화면에서 예시 글로 읽어 보세요.');
 		} finally {
 			setLoading(false);
 		}
@@ -36,7 +37,7 @@ export default function GenerateArticle() {
 	async function onSaveAndStart() {
 		if (!preview) return;
 		try {
-			const id = await saveArticle({ kind, difficulty, topic, title: preview.title, body: preview.body, imageUrl: preview.imageUrl });
+			const id = await saveArticle({ kind, difficulty, topic, title: preview.title, body: preview.body, imageUrl: '/book.svg' });
 			setArticleId(id);
 			nav('/flow/pre');
 		} catch (e: any) {
@@ -109,7 +110,15 @@ export default function GenerateArticle() {
 
 			{preview && (
 				<div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg my-12 animate-fade-in">
-					<h3 className="text-2xl font-bold text-gray-800 mb-4">{preview.title}</h3>
+					<h3 className="text-2xl font-bold text-gray-800 mb-4"> {preview.title}</h3>
+                    {preview.imagePrompt && <button className="mb-3 font-bold text-teal-800" disabled={drawing} onClick={async()=>{
+                        if(!confirm('그림 설명을 OpenAI에 보내 삽화를 그릴까요? 삽화는 이 화면에서만 보여요.'))return;
+                        setDrawing(true);
+                        try {const url=await generateImage(preview.imagePrompt);setPreview(p=>p===preview?{...p,imageUrl:url}:p);}
+                        catch {alert('지금은 삽화를 그릴 수 없어요. 글부터 읽어 보세요.');}
+                        finally{setDrawing(false)}
+                    }}>{drawing?'삽화 그리는 중…':'삽화 그려 보기'}</button>}
+                    {preview.imageUrl.startsWith('data:') && <img src={preview.imageUrl} alt="글 속 장면" className="w-full max-w-sm mx-auto mb-4 rounded-xl"/>}
 					<div className="prose max-w-none bg-gray-50 p-5 rounded-xl mb-6 text-lg leading-relaxed whitespace-pre-wrap">
 						{preview.body}
 					</div>

@@ -1,35 +1,7 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
-const MODEL = 'gemini-2.5-flash';
-
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-	if (req.method !== 'POST') {
-		res.status(405).json({ error: 'Method not allowed' });
-		return;
-	}
-	try {
-		const { question, stage, articleTitle, articleBody } = (req.body || {}) as {
-			question: string;
-			stage: 'pre' | 'during' | 'post';
-			articleTitle?: string;
-			articleBody?: string;
-		};
-		if (!question) {
-			res.status(400).json({ error: 'question is required' });
-			return;
-		}
-		const apiKey = process.env.GOOGLE_API_KEY;
-		if (!apiKey) {
-			console.error('[evaluate-question] Missing GOOGLE_API_KEY');
-			res.status(500).json({ error: 'Missing GOOGLE_API_KEY' });
-			return;
-		}
-		console.log('[evaluate-question] Evaluating question for stage:', stage);
-		const genAI = new GoogleGenerativeAI(apiKey);
-		const model = genAI.getGenerativeModel({ model: MODEL });
-		
-		const stageNames = {
+import { ask, endpoint } from '../server/openai.mjs';
+export default endpoint(async ({question,stage,articleTitle,articleBody})=>{
+    if(!question||!['pre','during','post'].includes(stage))throw Error('question');
+		const stageNames: Record<string,string> = {
 			pre: '읽기 전',
 			during: '읽기 중',
 			post: '읽기 후',
@@ -61,19 +33,5 @@ ${articleBody ? `**글 본문:** ${articleBody.substring(0, 500)}...` : ''}
 **4. 격려 메시지**
 - (학생을 격려하는 따뜻한 메시지)`;
 
-		console.log('[evaluate-question] Calling Gemini API...');
-		const result = await model.generateContent(prompt);
-		const feedback = result.response.text();
-		console.log('[evaluate-question] Received feedback, length:', feedback.length);
-		
-		res.status(200).json({ feedback });
-	} catch (e: any) {
-		console.error('[evaluate-question] error', e?.message || e, e?.stack);
-		const errorMessage = e?.message || 'Evaluation failed';
-		res.status(500).json({
-			error: errorMessage,
-			details: process.env.NODE_ENV === 'development' ? e?.stack : undefined,
-		});
-	}
-}
-
+    return {feedback:await ask(prompt)};
+});

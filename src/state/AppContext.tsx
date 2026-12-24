@@ -12,8 +12,9 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-	const [nickname, setNickname] = useState('');
-	const [articleId, setArticleId] = useState('demo-article');
+	const [nickname, setNickname] = useState(()=>sessionStorage.getItem('rq:nick')||'');
+	const [articleId, setArticleId] = useState(()=>sessionStorage.getItem('rq:article')||'');
+    React.useEffect(()=>{sessionStorage.setItem('rq:article',articleId)},[articleId]);
 	const [authReady, setAuthReady] = useState(false);
 
 	React.useEffect(() => {

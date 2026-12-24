@@ -29,3 +29,25 @@ body {
 .animate-fade-in {
   animation: fade-in 0.3s ease-out;
 }
+
+
+.classroom-footer{width:100%;padding:12px 10px;display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:6px 18px;color:#46576d;background:#fffffff2;text-align:center;font:normal 12px/1.55 'Noto Sans KR',sans-serif;z-index:4}
+.classroom-footer nav{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.classroom-footer nav a{font-weight:600;color:#254c5e;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid #e98a2a;outline-offset:3px}
+h1,h2,h3,button,p,label{word-break:keep-all;overflow-wrap:anywhere}
+input,textarea,button,select{max-width:100%}button{touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.chapter-art{display:block;width:min(240px,60%);height:auto;margin:0 auto 18px}
+
+body{background:radial-gradient(circle at 8% 18%,#fff0cd,transparent 34%),linear-gradient(110deg,#eff9f4,#f8f9f0);min-height:100dvh}
+#root{min-height:calc(100dvh - 64px)}
+#root .min-h-screen{min-height:calc(100dvh - 110px);padding:16px}
+#root .border-t-8{border-color:#379584;border-top-width:5px;box-shadow:0 14px 45px #26564615}
+#root .max-w-5xl{max-width:650px}
+#root .my-12{margin-block:12px}
+#root .bg-amber-500{background:#126d61}
+#root .text-amber-600{color:#126d61}
+#root input{min-width:0}
+#root .bg-amber-100{background:#ddf3e9;color:#144f43}
+@media(max-width:520px){#root .p-8,#root .p-6{padding:18px}#root .mb-10{margin-bottom:16px}#root .text-xl{font-size:17px}#root nav a{padding-inline:4px}#root nav>div>div{flex-wrap:wrap;justify-content:center;gap:5px}}

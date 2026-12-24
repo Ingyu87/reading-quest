@@ -18,23 +18,24 @@ function Home() {
         return (
             <div className="container mx-auto max-w-6xl p-6 flex items-center justify-center min-h-screen">
                 <div className="bg-white p-8 md:p-12 rounded-2xl shadow-lg border-t-8 border-amber-300 w-full max-w-5xl text-center">
-                    <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-800 mb-4 leading-tight whitespace-nowrap">질문을 활용해 읽기과정 되돌아보기</h1>
-                    <p className="text-base md:text-lg lg:text-xl text-gray-600 mb-10 leading-relaxed whitespace-nowrap">AI가 만들어주는 글을 읽으며 질문을 만들고, 친구들과 함께 생각을 나눠요!</p>
+                    <img src="/book.svg" alt="" className="rounded-xl mb-6"/>
+                    <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4 leading-tight">어떤 질문이 떠올랐나요?</h1>
+                    <p className="text-base md:text-lg lg:text-xl text-gray-600 mb-10 leading-relaxed">읽기 전과 읽은 뒤에 궁금했던 점을 친구들과 나눠요.</p>
                     <div className="space-y-8 max-w-2xl mx-auto">
                         <div>
-                            <label htmlFor="nickname-input" className="block text-left text-base font-semibold text-gray-700 mb-2">닉네임</label>
+                            <label htmlFor="nickname-input" className="block text-left text-base font-semibold text-gray-700 mb-2">별명</label>
                             <input
                                 type="text"
                                 id="nickname-input"
                                 value={nickname}
                                 onChange={e => setNickname(e.target.value)}
-                                placeholder="닉네임 (예: 행복한 토끼)"
+                                maxLength={16} autoComplete="off" placeholder="이름 대신 별명을 써 주세요"
                                 className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-300 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-xl"
                             />
                         </div>
                         <button
                             onClick={() => {
-                                if (nickname.trim()) setShowLogin(false);
+                                if (nickname.trim()) { sessionStorage.setItem('rq:nick',nickname.trim());setShowLogin(false); }
                                 else alert('닉네임을 입력해주세요!');
                             }}
                             className="w-full px-8 py-4 bg-amber-500 text-white font-bold rounded-lg shadow-md hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 transition-all duration-300 text-xl"
@@ -56,6 +57,7 @@ function Home() {
                         안녕하세요, <strong className="text-amber-600">{nickname}</strong>님! 👋
                     </div>
                     <div>
+                        <button onClick={()=>{setArticleId('practice-book');nav('/flow/pre')}} className="w-full mb-4 text-teal-900 bg-teal-100 py-3 rounded-xl font-bold">예시 글로 혼자 읽기</button>
                         <label htmlFor="article-code" className="block text-sm font-semibold text-gray-600 mb-1">활동 코드 (선택)</label>
                         <div className="flex gap-2">
                             <input
@@ -69,16 +71,6 @@ function Home() {
                                 placeholder="선생님이 알려준 코드 (비워두면 새 글)"
                                 className="flex-1 px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-base"
                             />
-                            <button
-                                onClick={() => {
-                                    const newCode = Math.random().toString(36).slice(2, 8).toUpperCase();
-                                    setArticleId(newCode);
-                                    setArticlePreview(null);
-                                }}
-                                className="px-4 py-2 bg-amber-100 text-amber-700 font-semibold rounded-lg hover:bg-amber-200 transition-colors text-sm"
-                            >
-                                코드 만들기
-                            </button>
                             {articleId && (
                                 <button
                                     onClick={async () => {
@@ -128,6 +120,7 @@ function Home() {
                             <span className="bg-white px-3 text-lg font-medium text-gray-500">또는</span>
                         </div>
                     </div>
+                    <p className="text-sm text-slate-700">활동 코드를 쓰면 별명과 질문, 답글을 같은 글을 읽는 친구들과 공유해요. 이름이나 연락처는 쓰지 마세요.</p>
                     <Link
                         to="/start"
                         className="block w-full px-6 py-3 bg-amber-500 text-white font-bold rounded-lg shadow-md hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 transition-all duration-300 text-lg text-center"
@@ -138,7 +131,7 @@ function Home() {
                         AI로 새 글 만들기
                     </Link>
                     <Link
-                        to="/gallery"
+                        to={articleId ? '/gallery':'/'}
                         className="block w-full px-6 py-3 bg-white text-amber-600 border-2 border-amber-500 font-bold rounded-lg shadow-md hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 transition-all duration-300 text-lg text-center"
                     >
                         다른 친구들 글 보러가기 💬
@@ -150,11 +143,11 @@ function Home() {
                 <ol className="space-y-3 text-gray-700">
                     <li className="flex items-start">
                         <span className="inline-block bg-amber-100 text-amber-700 text-sm font-bold px-2 py-1 rounded mr-3">1</span>
-                        <span>위에 내 이름을 쓰고, 활동 코드를 입력해요. (모를 땐 코드 만들기)</span>
+                        <span>이름 대신 별명을 쓰고 선생님이 알려 준 코드를 입력해요.</span>
                     </li>
                     <li className="flex items-start">
                         <span className="inline-block bg-amber-100 text-amber-700 text-sm font-bold px-2 py-1 rounded mr-3">2</span>
-                        <span>AI 글 읽기 시작을 눌러 글과 삽화를 만들어요.</span>
+                        <span>예시 글을 읽거나 주제를 정해 새 글을 만들어요.</span>
                     </li>
                     <li className="flex items-start">
                         <span className="inline-block bg-amber-100 text-amber-700 text-sm font-bold px-2 py-1 rounded mr-3">3</span>
@@ -200,58 +193,26 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
     const [loadingArticle, setLoadingArticle] = React.useState(true);
     const canSave = nickname && articleId && text && !saving;
     
-    // localStorage 키 생성
+    // sessionStorage 키 생성
     const getStorageKey = React.useCallback(() => {
         if (!articleId || !nickname) return null;
         return `question-draft-${articleId}-${stage}-${nickname}`;
     }, [articleId, stage, nickname]);
     
-    // localStorage에서 작성 중인 텍스트 복원 (저장된 질문이 아닌 경우만)
-    React.useEffect(() => {
-        if (!articleId || !nickname) return;
-        
-        // 먼저 저장된 질문 목록을 확인
-        listQuestionsByArticle(articleId).then(qs => {
-            const saved = qs.filter(q => q.stage === stage && q.nickname === nickname);
-            // 저장된 질문이 없을 때만 localStorage에서 복원
-            if (saved.length === 0) {
-                const key = getStorageKey();
-                if (key) {
-                    const draft = localStorage.getItem(key);
-                    if (draft) {
-                        setText(draft);
-                    }
-                }
-            }
-        }).catch(() => {
-            // 에러 발생 시에도 localStorage에서 복원 시도
-            const key = getStorageKey();
-            if (key) {
-                const draft = localStorage.getItem(key);
-                if (draft) {
-                    setText(draft);
-                }
-            }
-        });
-    }, [articleId, stage, nickname, getStorageKey]);
-    
-    // 텍스트 변경 시 localStorage에 자동 저장 (debounce 적용)
-    React.useEffect(() => {
-        const key = getStorageKey();
-        if (!key) return;
-        
-        // 짧은 지연 후 저장 (너무 자주 저장하지 않도록)
-        const timer = setTimeout(() => {
-            if (text.trim()) {
-                localStorage.setItem(key, text);
-            } else {
-                localStorage.removeItem(key);
-            }
-        }, 500);
-        
-        return () => clearTimeout(timer);
-    }, [text, getStorageKey]);
-    
+    React.useEffect(()=>{
+        const key=getStorageKey();
+        setText(key?sessionStorage.getItem(key)||'':'');
+        setFeedback(null);
+    },[getStorageKey]);
+    function updateDraft(value:string){
+        setText(value);
+        const key=getStorageKey();
+        if(key) {
+            if(value.trim())sessionStorage.setItem(key,value);
+            else sessionStorage.removeItem(key);
+        }
+    }
+
     React.useEffect(() => {
         if (articleId) {
             setLoadingArticle(true);
@@ -365,7 +326,7 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
                         </div>
                         <textarea
                             value={text}
-                            onChange={e => setText(e.target.value)}
+                            onChange={e => updateDraft(e.target.value)}
                             placeholder="예) 이 글은 어떤 내용을 다루고 있을까?"
                             rows={6}
                             className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent text-base resize-none"
@@ -381,11 +342,11 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
                                     setSaving(true);
                                     try {
                                         await addQuestion({ articleId, nickname, stage, text });
-                                        // 저장 성공 후 입력창 비우기 및 localStorage 삭제
+                                        // 저장 성공 후 입력창 비우기 및 sessionStorage 삭제
                                         setText('');
                                         const key = getStorageKey();
                                         if (key) {
-                                            localStorage.removeItem(key);
+                                            sessionStorage.removeItem(key);
                                         }
                                         // 저장된 질문 목록 새로고침
                                         const qs = await listQuestionsByArticle(articleId);
@@ -406,6 +367,7 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
                                     setEvaluating(true);
                                     setFeedback(null);
                                     try {
+                                        if(!confirm('질문과 읽은 글 일부를 OpenAI에 보내 의견을 받을까요? 이름과 연락처는 적지 마세요.'))return;
                                         const result = await evaluateQuestion({
                                             question: text,
                                             stage,
@@ -475,20 +437,22 @@ function Gallery() {
     const [questions, setQuestions] = React.useState<any[]>([]);
     const [answersMap, setAnswersMap] = React.useState<Record<string, any[]>>({});
 
+    const [error,setError]=React.useState(false);
     async function refresh() {
+        setError(false);
+        try {
         setLoading(true);
         const qs = await listQuestionsByArticle(articleId);
         setQuestions(qs);
         const map: Record<string, any[]> = {};
-        for (const q of qs) {
-            map[q.id] = await listAnswers(q.id);
-        }
+        await Promise.all(qs.map(async q=>{map[q.id]=await listAnswers(q.id)}));
         setAnswersMap(map);
-        setLoading(false);
+        }catch{setError(true);}finally{setLoading(false);}
     }
 
     React.useEffect(() => { refresh(); }, [articleId]);
 
+    if(error)return <div className="p-8 text-center">질문을 불러오지 못했어요. <button className="p-3 text-blue-800 underline" onClick={refresh}>다시 시도</button><Link to="/">처음으로</Link></div>;
     if (loading) {
         return (
             <div className="container mx-auto max-w-2xl p-4 flex items-center justify-center min-h-screen">
@@ -556,33 +520,33 @@ function AnswerBox({ questionId, onSubmitted, nickname }: { questionId: string; 
     const [text, setText] = React.useState('');
     const can = text && nickname;
     
-    // localStorage 키 생성
+    // sessionStorage 키 생성
     const getStorageKey = React.useCallback(() => {
         if (!questionId || !nickname) return null;
         return `answer-draft-${questionId}-${nickname}`;
     }, [questionId, nickname]);
     
-    // localStorage에서 작성 중인 답변 복원
+    // sessionStorage에서 작성 중인 답변 복원
     React.useEffect(() => {
         const key = getStorageKey();
         if (key) {
-            const saved = localStorage.getItem(key);
+            const saved = sessionStorage.getItem(key);
             if (saved) {
                 setText(saved);
             }
         }
     }, [questionId, nickname, getStorageKey]);
     
-    // 텍스트 변경 시 localStorage에 자동 저장 (debounce 적용)
+    // 텍스트 변경 시 sessionStorage에 자동 저장 (debounce 적용)
     React.useEffect(() => {
         const key = getStorageKey();
         if (!key) return;
         
         const timer = setTimeout(() => {
             if (text.trim()) {
-                localStorage.setItem(key, text);
+                sessionStorage.setItem(key, text);
             } else {
-                localStorage.removeItem(key);
+                sessionStorage.removeItem(key);
             }
         }, 500);
         
@@ -607,7 +571,7 @@ function AnswerBox({ questionId, onSubmitted, nickname }: { questionId: string; 
                             await addAnswer({ questionId, nickname, text });
                             const key = getStorageKey();
                             if (key) {
-                                localStorage.removeItem(key);
+                                sessionStorage.removeItem(key);
                             }
                             setText('');
                             onSubmitted();
@@ -625,16 +589,21 @@ function AnswerBox({ questionId, onSubmitted, nickname }: { questionId: string; 
 export default function App() {
     return (
         <AppProvider>
+            <div className="max-w-3xl m-auto py-2 flex justify-between px-4 text-sm">
+               <Link to="/" className="font-bold text-teal-800">질문을 모으는 책방</Link>
+               <button onClick={()=>{if(confirm('이 탭의 별명과 임시 글을 지우고 끝낼까요? 이미 공유한 질문과 답글은 남아요.')){
+                   for(const key of Object.keys(sessionStorage))if(/^(rq:|question-draft-|answer-draft-)/.test(key))sessionStorage.removeItem(key);
+                   location.assign('/');
+               }}}>활동 끝내기</button>
+            </div>
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/start" element={<GenerateArticle />} />
                 <Route path="/flow" element={<FlowLayout />}>
-                    <Route index element={<QuestionForm stage="pre" />} />
-                    <Route path="pre" element={<QuestionForm stage="pre" />} />
-                    <Route path="during" element={<QuestionForm stage="during" />} />
-                    <Route path="adjust" element={<div style={{ padding: 24 }}><h2>3단계: 읽기 조정 점검</h2><p>다음 단계에서 구현 예정</p></div>} />
-                    <Route path="post" element={<QuestionForm stage="post" />} />
-                    <Route path="selfcheck" element={<div style={{ padding: 24 }}><h2>5단계: 질문 자가 점검</h2><p>다음 단계에서 구현 예정</p></div>} />
+                    <Route index element={<QuestionForm key="pre" stage="pre" />} />
+                    <Route path="pre" element={<QuestionForm key="pre" stage="pre" />} />
+                    <Route path="during" element={<QuestionForm key="during" stage="during" />} />
+                    <Route path="post" element={<QuestionForm key="post" stage="post" />} />
                     <Route path="gallery" element={<Gallery />} />
                 </Route>
                 <Route path="/gallery" element={<Gallery />} />

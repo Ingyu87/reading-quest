@@ -4,6 +4,7 @@ import {
 	collection,
 	doc,
 	getDocs,
+    where,
 	increment,
 	limit,
 	orderBy,
@@ -15,6 +16,13 @@ import { db, hasFirebase } from '../lib/firebase';
 import type { Answer, Question, ReadingStage } from '../types';
 
 const QUESTIONS = 'questions';
+function solo(id:string){return id==='practice-book'||id.startsWith('local-');}
+function readLocal(id:string):any[]{return JSON.parse(sessionStorage.getItem('rq:list:'+id)||'[]');}
+function saveLocal(id:string,value:unknown){sessionStorage.setItem('rq:list:'+id,JSON.stringify(value));}
+function addLocal(id:string,params:object){
+    const entry={...params,id:'local-'+crypto.randomUUID(),createdAt:Date.now(),likes:0};
+    saveLocal(id,[entry,...readLocal(id)]);sessionStorage.setItem('rq:parent:'+entry.id,id);return entry.id;
+}
 
 export async function addQuestion(params: {
 	articleId: string;
@@ -22,7 +30,8 @@ export async function addQuestion(params: {
 	stage: ReadingStage;
 	text: string;
 }): Promise<string> {
-	if (!hasFirebase || !db) throw new Error('Firebase not configured');
+	if(solo(params.articleId))return addLocal(params.articleId,params);
+    if (!hasFirebase || !db) throw new Error('Firebase not configured');
 	const ref = await addDoc(collection(db, QUESTIONS), {
 		articleId: params.articleId,
 		nickname: params.nickname,
@@ -35,10 +44,11 @@ export async function addQuestion(params: {
 }
 
 export async function listQuestionsByArticle(articleId: string): Promise<Question[]> {
-	if (!hasFirebase || !db) return [];
+	if(solo(articleId))return readLocal(articleId);
+    if (!hasFirebase || !db) throw Error('offline');
 	const q = query(
 		collection(db, QUESTIONS),
-		orderBy('createdAt', 'desc')
+		where('articleId','==',articleId)
 	);
 	const snap = await getDocs(q);
 	const results: Question[] = [];
@@ -55,10 +65,14 @@ export async function listQuestionsByArticle(articleId: string): Promise<Questio
 			createdAt: (data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now()) as number,
 		});
 	});
-	return results;
+	return results.sort((a,b)=>b.createdAt-a.createdAt);
 }
 
 export async function likeQuestion(questionId: string): Promise<void> {
+    if(solo(questionId)){
+        const id=sessionStorage.getItem('rq:parent:'+questionId)||'';
+        saveLocal(id,readLocal(id).map(q=>q.id===questionId?{...q,likes:q.likes+1}:q));return;
+    }
 	if (!hasFirebase || !db) throw new Error('Firebase not configured');
 	const ref = doc(db, QUESTIONS, questionId);
 	await updateDoc(ref, { likes: increment(1) });
@@ -69,7 +83,8 @@ export async function addAnswer(params: {
 	nickname: string;
 	text: string;
 }): Promise<string> {
-	if (!hasFirebase || !db) throw new Error('Firebase not configured');
+	if(solo(params.questionId))return addLocal(params.questionId,params);
+    if (!hasFirebase || !db) throw new Error('Firebase not configured');
 	const ref = await addDoc(collection(db, QUESTIONS, params.questionId, 'answers'), {
 		nickname: params.nickname,
 		text: params.text,
@@ -79,7 +94,8 @@ export async function addAnswer(params: {
 }
 
 export async function listAnswers(questionId: string): Promise<Answer[]> {
-	if (!hasFirebase || !db) return [];
+	if(solo(questionId))return readLocal(questionId);
+    if (!hasFirebase || !db) throw Error('offline');
 	const q = query(
 		collection(db, QUESTIONS, questionId, 'answers'),
 		orderBy('createdAt', 'asc'),
