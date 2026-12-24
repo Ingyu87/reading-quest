@@ -18,12 +18,12 @@ function Home() {
         return (
             <div className="container mx-auto max-w-6xl p-6 flex items-center justify-center min-h-screen">
                 <div className="bg-white p-8 md:p-12 rounded-2xl shadow-lg border-t-8 border-amber-300 w-full max-w-5xl text-center">
-                    <img src="/book.svg" alt="" className="rounded-xl mb-6"/>
+                    <div className="book-open"><img src="/book.svg" alt="" className="reading-landscape"/>
                     <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4 leading-tight">어떤 질문이 떠올랐나요?</h1>
-                    <p className="text-base md:text-lg lg:text-xl text-gray-600 mb-10 leading-relaxed">읽기 전과 읽은 뒤에 궁금했던 점을 친구들과 나눠요.</p>
-                    <div className="space-y-8 max-w-2xl mx-auto">
+                    <p className="text-base md:text-lg lg:text-xl text-gray-600 mb-10 leading-relaxed">읽기 전과 읽은 뒤에 궁금했던 점을 친구들과 나눠요.</p></div>
+                    <div className="reader-name space-y-8 max-w-2xl mx-auto">
                         <div>
-                            <label htmlFor="nickname-input" className="block text-left text-base font-semibold text-gray-700 mb-2">별명</label>
+                            <label htmlFor="nickname-input" className="block text-left text-base font-semibold text-gray-700 mb-2">어떤 별명으로 읽을까요?</label>
                             <input
                                 type="text"
                                 id="nickname-input"
