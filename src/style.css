@@ -83,3 +83,21 @@ body{margin:0;padding:0;min-height:100dvh;display:flex;flex-direction:column}
 #app .reader-name button{margin-top:16px;min-height:50px;padding:12px}
 #app .container .p-8:not(:has(.book-open)),#app .container .p-6{padding:14px}
 }
+
+/* Cover art */
+.fox-library{position:relative;display:block;overflow:hidden;container-type:size;pointer-events:none}
+.fox-library::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;width:max(100cqw,150cqh);aspect-ratio:3/2;background:url("/art/storybook.webp") 0.4% 99.6%/202% 202% no-repeat}
+
+#app .book-open{display:flex;justify-content:flex-end;align-items:flex-start;background:#293b30;color:#fff9dd;padding:clamp(28px,3.6vw,78px);text-align:left}
+.book-open .fox-library{position:absolute;inset:0;z-index:-2}
+.book-open::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#122e2b 0,#162e29e8 13%,#192c2a94 27%,transparent 49%)}
+#app .book-open h1{color:#fff2c5;margin:0;font-family:"Batang","Nanum Myeongjo",serif;line-height:1.28;text-shadow:0 2px 8px #13171288}
+#app .book-open p{color:#fff6e8}
+#app .reader-name{background:linear-gradient(130deg,#fffcf3,#faf2dc)}
+#app .reader-name label{color:#244239}
+#app .reader-name input{background:#fffdf7;border-color:#aec4ae}
+#app .reader-name button{background:#205848;box-shadow:0 4px 0 #183d32;transition:background .18s}
+#app .reader-name button:hover{background:#2a705d}
+#app>.max-w-3xl:has(+ * .book-open){background:#153933}
+@media(max-width:760px){#app .book-open{min-height:clamp(280px,46dvh,510px);padding:18px 16px}#app .book-open p{margin:5px 0 0;font-size:14px}#app .reader-name{padding:18px 16px}}
+@media(min-width:761px) and (max-aspect-ratio:6/5){#app .max-w-5xl:has(.book-open){grid-template-columns:1fr;grid-template-rows:1fr auto}#app .book-open{min-height:48dvh}#app .reader-name{padding:24px 4vw}}

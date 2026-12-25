@@ -13,6 +13,7 @@ export default function GenerateArticle() {
 	const [preview, setPreview] = React.useState<{ title: string; body: string; imageUrl: string; imagePrompt: string } | null>(null);
 	const [drawing, setDrawing] = React.useState(false);
 	const [loading, setLoading] = React.useState(false);
+    const [saving, setSaving] = React.useState(false);
 
 	async function onGenerate() {
 		if (!nickname) {
@@ -35,14 +36,15 @@ export default function GenerateArticle() {
 
 
 	async function onSaveAndStart() {
-		if (!preview) return;
+		if (!preview || saving) return;
+        setSaving(true);
 		try {
 			const id = await saveArticle({ kind, difficulty, topic, title: preview.title, body: preview.body, imageUrl: '/book.svg' });
 			setArticleId(id);
 			nav('/flow/pre');
 		} catch (e: any) {
-			alert('저장에 실패했습니다: ' + (e?.message || '알 수 없는 오류'));
-		}
+			alert('저장하지 못했어요. 잠시 후 다시 저장해 주세요.');
+		} finally { setSaving(false); }
 	}
 
 	return (
@@ -123,7 +125,7 @@ export default function GenerateArticle() {
 						{preview.body}
 					</div>
 					<button
-						onClick={onSaveAndStart}
+						onClick={onSaveAndStart} disabled={saving}
 						className="w-full px-6 py-3 bg-amber-500 text-white font-bold rounded-lg shadow-md hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 transition-all duration-300 text-lg"
 					>
 						✅ 저장하고 읽기 시작하기

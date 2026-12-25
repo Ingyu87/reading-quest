@@ -1,3 +1,5 @@
+import type { Page } from './services/questions';
+import type { Question, Answer } from './types';
 import React from 'react';
 import { Link, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppProvider, useApp } from './state/AppContext';
@@ -18,7 +20,7 @@ function Home() {
         return (
             <div className="container mx-auto max-w-6xl p-6 flex items-center justify-center min-h-screen">
                 <div className="bg-white p-8 md:p-12 rounded-2xl shadow-lg border-t-8 border-amber-300 w-full max-w-5xl text-center">
-                    <div className="book-open"><img src="/book.svg" alt="" className="reading-landscape"/>
+                    <div className="book-open"><div className="fox-library" aria-hidden="true"/>
                     <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4 leading-tight">어떤 질문이 떠올랐나요?</h1>
                     <p className="text-base md:text-lg lg:text-xl text-gray-600 mb-10 leading-relaxed">읽기 전과 읽은 뒤에 궁금했던 점을 친구들과 나눠요.</p></div>
                     <div className="reader-name space-y-8 max-w-2xl mx-auto">
@@ -189,9 +191,12 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
     const [evaluating, setEvaluating] = React.useState(false);
     const [feedback, setFeedback] = React.useState<string | null>(null);
     const [articleData, setArticleData] = React.useState<{ title?: string; body?: string; imageUrl?: string } | null>(null);
-    const [savedQuestions, setSavedQuestions] = React.useState<any[]>([]);
+    const [savedQuestions, setSavedQuestions] = React.useState<Question[]>([]);
+    const [moreSaved, setMoreSaved] = React.useState<Page<Question>>({items:[]});
+    const [listError,setListError] = React.useState(false);
+    const [loadingMore,setLoadingMore] = React.useState(false);
     const [loadingArticle, setLoadingArticle] = React.useState(true);
-    const canSave = nickname && articleId && text && !saving;
+    const canSave = nickname && articleId && text.trim() && !saving;
     
     // sessionStorage 키 생성
     const getStorageKey = React.useCallback(() => {
@@ -227,10 +232,14 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
             }).finally(() => {
                 setLoadingArticle(false);
             });
-            // 저장된 질문 목록 불러오기
-            listQuestionsByArticle(articleId).then(qs => {
-                setSavedQuestions(qs.filter(q => q.stage === stage && q.nickname === nickname));
-            }).catch(() => {});
+
+            let active=true;
+            if(nickname) listQuestionsByArticle(articleId,nickname).then(page=>{
+                if(!active)return;
+                setMoreSaved(page);
+                setSavedQuestions(prev=>uniqueRows([...prev,...page.items.filter(q=>q.stage===stage)]));
+            }).catch(()=>{if(active)setListError(true)});
+            return ()=>{active=false};
         } else {
             setLoadingArticle(false);
             setArticleData(null);
@@ -341,16 +350,14 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
                             }
                                     setSaving(true);
                                     try {
-                                        await addQuestion({ articleId, nickname, stage, text });
+                                        const id=await addQuestion({ articleId, nickname, stage, text });
+                                        setSavedQuestions(old=>uniqueRows([{id, articleId, nickname,stage,text,createdAt:Date.now(),likes:0},...old]));
                                         // 저장 성공 후 입력창 비우기 및 sessionStorage 삭제
                                         setText('');
                                         const key = getStorageKey();
                                         if (key) {
                                             sessionStorage.removeItem(key);
                                         }
-                                        // 저장된 질문 목록 새로고침
-                                        const qs = await listQuestionsByArticle(articleId);
-                                        setSavedQuestions(qs.filter(q => q.stage === stage && q.nickname === nickname));
                                     } catch (e: any) {
                                         alert('저장에 실패했습니다: ' + (e?.message || '알 수 없는 오류'));
                                     } finally {
@@ -409,6 +416,17 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
                                 내가 작성한 질문 
                                 {savedQuestions.length > 0 && <span className="text-amber-600">({savedQuestions.length}개)</span>}
                             </h4>
+                            {listError && <p role="alert">저장한 질문을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>}
+                            {moreSaved.next && <button disabled={loadingMore} className="p-2 text-teal-800 underline" onClick={async()=>{
+                                if(!moreSaved.next || loadingMore)return;
+                                setLoadingMore(true);
+                                try{
+                                    const next=await moreSaved.next();
+                                    setSavedQuestions(prev=>uniqueRows([...prev,...next.items.filter(q=>q.stage===stage)]));
+                                    setMoreSaved(next);
+                                    setListError(false);
+                                }catch{setListError(true)}finally{setLoadingMore(false)}
+                            }}>내 질문 더 보기</button>}
                             {savedQuestions.length > 0 ? (
                                 <div className="space-y-3">
                                     {savedQuestions.map(q => (
@@ -421,7 +439,7 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-gray-500 text-sm">아직 저장된 질문이 없어요. 위에서 질문을 작성하고 저장해보세요!</p>
+                                !listError && !moreSaved.next && <p className="text-gray-500 text-sm">아직 저장한 질문이 없어요.</p>
                             )}
                         </div>
                     </div>
@@ -431,27 +449,51 @@ function QuestionForm({ stage }: { stage: ReadingStage }) {
     );
 }
 
+
+function uniqueRows<T extends {id:string;createdAt:number}>(rows:T[]):T[] {
+    const result=new Map<string,T>();
+    for(const row of rows) if(!result.has(row.id))result.set(row.id,row);
+    return Array.from(result.values()).sort((a,b)=>b.createdAt-a.createdAt);
+}
+
 function Gallery() {
     const { articleId, nickname } = useApp();
-    const [loading, setLoading] = React.useState(true);
-    const [questions, setQuestions] = React.useState<any[]>([]);
-    const [answersMap, setAnswersMap] = React.useState<Record<string, any[]>>({});
-
+    const [loading,setLoading]=React.useState(true);
+    const [questions,setQuestions]=React.useState<Question[]>([]);
+    const [page,setPage]=React.useState<Page<Question>>({items:[]});
+    const [changing,setChanging]=React.useState(false);
     const [error,setError]=React.useState(false);
     async function refresh() {
         setError(false);
-        try {
         setLoading(true);
-        const qs = await listQuestionsByArticle(articleId);
-        setQuestions(qs);
-        const map: Record<string, any[]> = {};
-        await Promise.all(qs.map(async q=>{map[q.id]=await listAnswers(q.id)}));
-        setAnswersMap(map);
+        try {
+            const result=await listQuestionsByArticle(articleId);
+            setQuestions(result.items);
+            setPage(result);
         }catch{setError(true);}finally{setLoading(false);}
     }
-
+    async function showMore() {
+        if (!page.next || changing) return;
+        setChanging(true);
+        try{
+            const next=await page.next();
+            setQuestions(prev=>uniqueRows([...prev,...next.items]));
+            setPage(next);
+        }catch{alert('다음 질문을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')}
+        finally{setChanging(false)}
+    }
+    async function like(id:string) {
+        const key='rq:like:'+id;
+        if(changing || sessionStorage.getItem(key))return;
+        setChanging(true);
+        try{
+            await likeQuestion(id);
+            setQuestions(prev=>prev.map(q=>q.id===id?{...q,likes:q.likes+1}:q));
+            sessionStorage.setItem(key,'1');
+        }catch{alert('공감을 남기지 못했어요. 잠시 후 다시 시도해 주세요.')}
+        finally{setChanging(false)}
+    }
     React.useEffect(() => { refresh(); }, [articleId]);
-
     if(error)return <div className="p-8 text-center">질문을 불러오지 못했어요. <button className="p-3 text-blue-800 underline" onClick={refresh}>다시 시도</button><Link to="/">처음으로</Link></div>;
     if (loading) {
         return (
@@ -485,30 +527,18 @@ function Gallery() {
                                         </span>
                                     </div>
                                     <button
-                                        onClick={async () => {
-                                            await likeQuestion(q.id);
-                                            await refresh();
-                                        }}
+                                        onClick={()=>like(q.id)}
+                                        aria-label={'공감 '+q.likes+'개'}
+                                        disabled={changing || Boolean(sessionStorage.getItem('rq:like:'+q.id))}
                                         className="px-3 py-1 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 text-sm font-semibold"
                                     >
                                         👍 {q.likes ?? 0}
                                     </button>
                                 </div>
-                                <div className="mt-4 pl-4 border-l-4 border-gray-100 space-y-3">
-                                    {(answersMap[q.id] || []).length > 0 ? (
-                                        (answersMap[q.id] || []).map(a => (
-                                            <div key={a.id} className="bg-gray-50 p-3 rounded-lg">
-                                                <p className="font-semibold text-sm text-amber-700">{a.nickname || '익명'}</p>
-                                                <p className="text-gray-700 mt-1 text-base">{a.text}</p>
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <span className="text-gray-500 text-sm italic pl-2">아직 답변이 없습니다.</span>
-                                    )}
-                                </div>
-                                <AnswerBox questionId={q.id} onSubmitted={refresh} nickname={nickname} />
+                                <Thread questionId={q.id} nickname={nickname}/>
                             </div>
                         ))}
+                        {page.next && <button disabled={changing} className="p-3 font-semibold text-teal-900 underline" onClick={showMore}>질문 더 보기</button>}
                     </div>
                 )}
             </div>
@@ -516,9 +546,37 @@ function Gallery() {
     );
 }
 
-function AnswerBox({ questionId, onSubmitted, nickname }: { questionId: string; onSubmitted: () => void; nickname: string; }) {
+function Thread({questionId,nickname}:{questionId:string;nickname:string}){
+    const [answers,setAnswers]=React.useState<Page<Answer>>();
+    const [loading,setLoading]=React.useState(false);
+    async function load() {
+        if(loading)return;
+        setLoading(true);
+        try{
+            const page=answers?.next?await answers.next():await listAnswers(questionId);
+            setAnswers(prev=>({items:uniqueRows([...(prev?.items||[]),...page.items]), next:page.next}));
+        }catch{alert('답변을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')}
+        finally{setLoading(false)}
+    }
+    return <div className="mt-4 pl-4 border-l-4 border-gray-100 space-y-3">
+        {answers?.items.map(a=><div key={a.id} className="bg-gray-50 p-3 rounded-lg">
+            <p className="font-semibold text-sm text-amber-700">{a.nickname || '익명'}</p>
+            <p className="text-gray-700 mt-1 text-base">{a.text}</p>
+        </div>)}
+        {answers && !answers.items.length && <p className="text-gray-500 text-sm">아직 답변이 없어요.</p>}
+        {(!answers || answers.next) && <button className="py-3 text-teal-900 font-bold underline" disabled={loading} onClick={load}>
+            {loading?'불러오는 중…':answers?'답변 더 보기':'답변 보기 · 답변 쓰기'}
+        </button>}
+        {answers && <AnswerBox questionId={questionId} nickname={nickname} onSubmitted={answer=>setAnswers(prev=>({
+            items:uniqueRows([answer,...(prev?.items||[])]), next:prev?.next
+        }))}/>}
+    </div>
+}
+
+function AnswerBox({ questionId, onSubmitted, nickname }: { questionId: string; onSubmitted: (value:Answer) => void; nickname: string; }) {
     const [text, setText] = React.useState('');
-    const can = text && nickname;
+    const [posting,setPosting]=React.useState(false);
+    const can = text.trim() && nickname && !posting;
     
     // sessionStorage 키 생성
     const getStorageKey = React.useCallback(() => {
@@ -567,15 +625,18 @@ function AnswerBox({ questionId, onSubmitted, nickname }: { questionId: string; 
                 <button
                     disabled={!can}
                     onClick={async () => {
-                        if (text.trim() && nickname) {
-                            await addAnswer({ questionId, nickname, text });
+                        if(!can)return;
+                        setPosting(true);
+                        try {
+                            const id=await addAnswer({ questionId, nickname, text });
                             const key = getStorageKey();
                             if (key) {
                                 sessionStorage.removeItem(key);
                             }
                             setText('');
-                            onSubmitted();
-                        }
+                            onSubmitted({id,questionId,nickname,text,createdAt:Date.now()});
+                        }catch{alert('답변을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}
+                        finally{setPosting(false)}
                     }}
                     className="px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
